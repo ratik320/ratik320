@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Website Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* CRITICAL FIX 3: Mobile View (100dvh) */
+        body {
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-color: #f3f4f6; /* Tailwind gray-100 */
+        }
+        
+        /* Custom scrollbar for a polished look */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="text-gray-800 font-sans">
+
+    <div class="flex flex-1 w-full overflow-hidden">
+        
+        <aside class="w-64 bg-gray-900 text-white flex flex-col flex-shrink-0 transition-all border-r border-gray-800">
+            <div class="p-4 border-b border-gray-800 flex-shrink-0">
+                <button onclick="app.createNewProject()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded transition shadow text-sm flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    New Project
+                </button>
+            </div>
+            
+            <div id="project-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+                </div>
+            
+            <div class="p-4 border-t border-gray-800 flex-shrink-0">
+                <button onclick="app.openSettings()" class="w-full flex items-center justify-center gap-2 text-gray-400 hover:text-white transition p-2 rounded hover:bg-gray-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Settings
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col bg-white min-w-0">
+            <header class="h-14 border-b flex items-center justify-between px-4 bg-gray-50 flex-shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="flex gap-1.5">
+                        <div class="w-3 h-3 rounded-full bg-red-500 shadow-sm"></div>
+                        <div class="w-3 h-3 rounded-full bg-yellow-400 shadow-sm"></div>
+                        <div class="w-3 h-3 rounded-full bg-green-500 shadow-sm"></div>
+                    </div>
+                    <span id="header-title" class="ml-4 font-semibold text-sm text-gray-700 truncate max-w-[200px]">New Project</span>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="bg-gray-200 p-1 rounded-lg flex text-sm font-medium">
+                        <button id="btn-preview" onclick="app.toggleView('preview')" class="px-3 py-1 rounded-md bg-white shadow-sm text-gray-800 transition">Preview</button>
+                        <button id="btn-code" onclick="app.toggleView('code')" class="px-3 py-1 rounded-md text-gray-500 hover:text-gray-800 transition">Code</button>
+                    </div>
+                    <button onclick="app.downloadHTML()" class="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 transition p-2 hover:bg-blue-50 rounded-lg">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Download
+                    </button>
+                </div>
+            </header>
+
+            <div class="flex-1 relative bg-gray-100 overflow-hidden">
+                <iframe id="preview-frame" class="w-full h-full bg-white border-none absolute inset-0"></iframe>
+                
+                <div id="code-view" class="w-full h-full absolute inset-0 hidden bg-gray-900 overflow-auto p-4">
+                    <pre><code id="code-block" class="text-green-400 font-mono text-sm whitespace-pre-wrap"></code></pre>
+                </div>
+                
+                <div id="loading-overlay" class="absolute inset-0 bg-white/80 backdrop-blur-sm hidden flex-col items-center justify-center z-10">
+                    <svg class="animate-spin h-10 w-10 text-blue-600 mb-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <p class="text-gray-700 font-medium animate-pulse">Building your website...</p>
+                </div>
+            </div>
+
+            <footer class="border-t bg-white p-4 flex-shrink-0 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                <form id="chat-form" class="flex gap-2 relative max-w-4xl mx-auto w-full">
+                    <textarea 
+                        id="prompt-input" 
+                        rows="2" 
+                        class="w-full resize-none rounded-xl border-gray-300 bg-gray-50 focus:bg-white border focus:border-blue-500 focus:ring-1 focus:ring-blue-500 py-3 px-4 shadow-sm text-sm"
+                        placeholder="Describe the website you want to build or modify..."
+                        required
+                    ></textarea>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 font-medium transition shadow-sm flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 transform rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                    </button>
+                </form>
+            </footer>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 transform transition-all">
+            <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                API Settings
+            </h2>
+            <form id="settings-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">API URL</label>
+                    <input type="text" id="api-url" class="w-full border-gray-300 border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">API Key</label>
+                    <input type="password" id="api-key" class="w-full border-gray-300 border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" required placeholder="sk-or-v1-...">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Model ID</label>
+                    <input type="text" id="api-model" class="w-full border-gray-300 border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                </div>
+                <div class="pt-4 flex justify-end gap-2">
+                    <button type="button" onclick="app.closeSettings()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition text-sm font-medium">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition shadow text-sm font-medium">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const SYSTEM_PROMPT = `You are an expert web developer. 
+Your task is to generate complete, functional, single-file HTML documents containing embedded CSS (Tailwind via CDN is permitted) and JavaScript. 
+Output ONLY raw HTML code. Do NOT wrap the code in markdown blocks like \`\`\`html. 
+Do not provide explanations, markdown formatting, or introductory text. Just the raw valid HTML string starting with <!DOCTYPE html> and ending with </html>.`;
+
+        const app = {
+            state: {
+                settings: {
+                    url: "https://openrouter.ai/api/v1/chat/completions",
+                    key: "",
+                    model: "deepseek/deepseek-r1:free"
+                },
+                projects: [],
+                currentProjectId: null
+            },
+            
+            elements: {
+                projectList: document.getElementById('project-list'),
+                settingsModal: document.getElementById('settings-modal'),
+                settingsForm: document.getElementById('settings-form'),
+                apiUrl: document.getElementById('api-url'),
+                apiKey: document.getElementById('api-key'),
+                apiModel: document.getElementById('api-model'),
+                chatForm: document.getElementById('chat-form'),
+                promptInput: document.getElementById('prompt-input'),
+                previewFrame: document.getElementById('preview-frame'),
+                codeView: document.getElementById('code-view'),
+                codeBlock: document.getElementById('code-block'),
+                btnPreview: document.getElementById('btn-preview'),
+                btnCode: document.getElementById('btn-code'),
+                headerTitle: document.getElementById('header-title'),
+                loadingOverlay: document.getElementById('loading-overlay')
+            },
+
+            init() {
+                // Load State
+                const savedState = localStorage.getItem('aiBuilderState');
+                if (savedState) {
+                    try {
+                        const parsed = JSON.parse(savedState);
+                        this.state.settings = { ...this.state.settings, ...parsed.settings };
+                        this.state.projects = parsed.projects || [];
+                        this.state.currentProjectId = parsed.currentProjectId;
+                    } catch(e) { console.error("Failed to parse local storage."); }
+                }
+
+                // Initial setup
+                if (this.state.projects.length === 0) {
+                    this.createNewProject();
+                } else {
+                    this.renderProjectList();
+                    this.loadProject(this.state.currentProjectId || this.state.projects[0].id);
+                }
+
+                this.bindEvents();
+
+                // Check API key
+                if (!this.state.settings.key) {
+                    setTimeout(() => this.openSettings(), 500);
+                }
+            },
+
+            bindEvents() {
+                this.elements.settingsForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.saveSettings();
+                });
+
+                this.elements.chatForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleGenerate();
+                });
+
+                // Submit on Enter (without shift)
+                this.elements.promptInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        if(this.elements.promptInput.value.trim() !== '') {
+                            this.elements.chatForm.dispatchEvent(new Event('submit'));
+                        }
+                    }
+                });
+            },
+
+            saveState() {
+                localStorage.setItem('aiBuilderState', JSON.stringify(this.state));
+            },
+
+            createNewProject() {
+                const newProject = {
+                    id: 'proj_' + Date.now(),
+                    title: 'New Project ' + (this.state.projects.length + 1),
+                    html: '<!DOCTYPE html>\n<html>\n<head>\n<title>New Project</title>\n</head>\n<body style="display:flex; justify-content:center; align-items:center; height:100vh; font-family:sans-serif; margin:0; background:#f9fafb; color:#9ca3af;">\n<h1>Awaiting Instructions...</h1>\n</body>\n</html>',
+                    messages: [] // Store conversation history
+                };
+                this.state.projects.unshift(newProject);
+                this.renderProjectList();
+                this.loadProject(newProject.id);
+            },
+
+            loadProject(id) {
+                const project = this.state.projects.find(p => p.id === id);
+                if (!project) return;
+                
+                this.state.currentProjectId = id;
+                this.elements.headerTitle.textContent = project.title;
+                this.updateViews(project.html);
+                this.renderProjectList();
+                this.saveState();
+            },
+
+            renderProjectList() {
+                this.elements.projectList.innerHTML = '';
+                this.state.projects.forEach(project => {
+                    const isActive = project.id === this.state.currentProjectId;
+                    const btn = document.createElement('button');
+                    btn.className = `w-full text-left px-3 py-2 rounded-lg text-sm truncate transition ${isActive ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800 hover:text-white'}`;
+                    btn.textContent = project.title;
+                    btn.onclick = () => this.loadProject(project.id);
+                    this.elements.projectList.appendChild(btn);
+                });
+            },
+
+            updateViews(htmlStr) {
+                // Update Iframe
+                const doc = this.elements.previewFrame.contentDocument || this.elements.previewFrame.contentWindow.document;
+                doc.open();
+                doc.write(htmlStr);
+                doc.close();
+
+                // Update Code block
+                this.elements.codeBlock.textContent = htmlStr;
+            },
+
+            toggleView(mode) {
+                if (mode === 'preview') {
+                    this.elements.previewFrame.classList.remove('hidden');
+                    this.elements.codeView.classList.add('hidden');
+                    this.elements.btnPreview.classList.add('bg-white', 'shadow-sm', 'text-gray-800');
+                    this.elements.btnPreview.classList.remove('text-gray-500');
+                    this.elements.btnCode.classList.remove('bg-white', 'shadow-sm', 'text-gray-800');
+                    this.elements.btnCode.classList.add('text-gray-500');
+                } else {
+                    this.elements.previewFrame.classList.add('hidden');
+                    this.elements.codeView.classList.remove('hidden');
+                    this.elements.btnCode.classList.add('bg-white', 'shadow-sm', 'text-gray-800');
+                    this.elements.btnCode.classList.remove('text-gray-500');
+                    this.elements.btnPreview.classList.remove('bg-white', 'shadow-sm', 'text-gray-800');
+                    this.elements.btnPreview.classList.add('text-gray-500');
+                }
+            },
+
+            downloadHTML() {
+                const project = this.state.projects.find(p => p.id === this.state.currentProjectId);
+                if (!project) return;
+                const blob = new Blob([project.html], { type: "text/html" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${project.title.replace(/\s+/g, '_').toLowerCase()}.html`;
+                a.click();
+                URL.revokeObjectURL(url);
+            },
+
+            openSettings() {
+                this.elements.apiUrl.value = this.state.settings.url;
+                this.elements.apiKey.value = this.state.settings.key;
+                this.elements.apiModel.value = this.state.settings.model;
+                this.elements.settingsModal.classList.remove('hidden');
+            },
+
+            closeSettings() {
+                this.elements.settingsModal.classList.add('hidden');
+            },
+
+            saveSettings() {
+                this.state.settings.url = this.elements.apiUrl.value.trim();
+                this.state.settings.key = this.elements.apiKey.value.trim();
+                this.state.settings.model = this.elements.apiModel.value.trim();
+                this.saveState();
+                this.closeSettings();
+            },
+
+            async handleGenerate() {
+                const prompt = this.elements.promptInput.value.trim();
+                if (!prompt) return;
+                if (!this.state.settings.key) {
+                    alert("Please set your API Key in Settings first.");
+                    this.openSettings();
+                    return;
+                }
+
+                const project = this.state.projects.find(p => p.id === this.state.currentProjectId);
+                if (!project) return;
+
+                // Title Generation
+                if (project.messages.length === 0) {
+                    project.title = prompt.length > 20 ? prompt.substring(0, 20) + '...' : prompt;
+                    this.renderProjectList();
+                }
+
+                // Add to history
+                project.messages.push({ role: "user", content: prompt });
+                
+                this.elements.promptInput.value = '';
+                this.elements.loadingOverlay.classList.remove('hidden');
+                this.elements.loadingOverlay.classList.add('flex');
+
+                try {
+                    const payload = {
+                        model: this.state.settings.model,
+                        messages: [
+                            { role: "system", content: SYSTEM_PROMPT },
+                            ...project.messages
+                        ],
+                        temperature: 0.2
+                    };
+
+                    const response = await fetch(this.state.settings.url, {
+                 
